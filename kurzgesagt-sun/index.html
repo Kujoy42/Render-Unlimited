@@ -19,7 +19,7 @@ const spring=t=>1-Math.exp(-7*t)*Math.cos(13*t); // damped pop
 const CAM=[[0,200,540,2.25],[1.55,200,540,2.25],[3.1,820,540,1],[5.6,820,540,1],[6.6,1250,540,2.3],[9.6,1250,540,2.4],[12.5,760,540,.34],[14.8,760,540,.34],[15.9,1250,540,1.5],[17.6,1250,540,1.5],[18.4,1150,540,.85],[20.6,1150,540,.85],[21.6,1250,540,1.15],[22.8,1250,540,1.7],[24.4,1450,620,1.9],[26.4,1550,700,2.1],[27.8,960,540,1],[30,960,540,1]];
 function cam(t){let i=0;while(i<CAM.length-2&&t>CAM[i+1][0])i++;const a=CAM[i],b=CAM[i+1];const k=ease(clamp((t-a[0])/(b[0]-a[0]),0,1));return{cx:lerp(a[1],b[1],k),cy:lerp(a[2],b[2],k),z:Math.exp(lerp(Math.log(a[3]),Math.log(b[3]),k))}}
 // ---- WebGL Earth ----
-const glc=document.createElement('canvas');glc.width=glc.height=1024;
+const glc=document.createElement('canvas');glc.width=glc.height=640;
 const gl=glc.getContext('webgl',{preserveDrawingBuffer:true});
 const vs=`attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}`;
 const fs=`precision highp float;varying vec2 v;uniform float uT,uLit,uFrost;
@@ -61,7 +61,7 @@ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_
 const lp=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
 const uT=gl.getUniformLocation(pr,'uT'),uLit=gl.getUniformLocation(pr,'uLit'),uFrost=gl.getUniformLocation(pr,'uFrost');
 function drawEarth(cx,cy,r,t,lit,frost){
-  gl.viewport(0,0,1024,1024);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.viewport(0,0,640,640);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   gl.uniform1f(uT,t);gl.uniform1f(uLit,lit);gl.uniform1f(uFrost,frost);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   // atmosphere halo
@@ -108,24 +108,26 @@ function astronaut(cx,cy,s,t,lookX,lookY,shades,squash){
   x.restore();
 }
 const SUN={x:200,y:540,r:300},EARTH={x:1250,y:540,r:170};
+const bgc=document.createElement('canvas');bgc.width=W;bgc.height=H;
+(function(){const b=bgc.getContext('2d');const g=b.createLinearGradient(0,0,0,H);
+g.addColorStop(0,'#081d2c');g.addColorStop(1,'#102348');b.fillStyle=g;b.fillRect(0,0,W,H);
+for(const[c2,a,nx,ny,nr]of neb){const ng=b.createRadialGradient(nx,ny,0,nx,ny,nr);
+ng.addColorStop(0,'rgba('+c2+','+a+')');ng.addColorStop(1,'rgba('+c2+',0)');b.fillStyle=ng;b.fillRect(0,0,W,H)}
+for(const s of stars){const px=s.x,py=s.y;if(px<0||px>W||py<0||py>H)continue;
+b.fillStyle='rgba(230,245,255,.8)';
+if(s.sp){const r=s.r*4;b.beginPath();b.moveTo(px,py-r);b.lineTo(px+r*.22,py-r*.22);b.lineTo(px+r,py);b.lineTo(px+r*.22,py+r*.22);b.lineTo(px,py+r);b.lineTo(px-r*.22,py+r*.22);b.lineTo(px-r,py);b.lineTo(px-r*.22,py-r*.22);b.fill()}
+else{b.beginPath();b.arc(px,py,s.r,0,7);b.fill()}}})();
+const noisec=document.createElement('canvas');noisec.width=noisec.height=256;
+(function(){const n=noisec.getContext('2d');const id=n.createImageData(256,256);const r=RNG(99);
+for(let i=0;i<id.data.length;i+=4){const v=r()*255;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=16}
+n.putImageData(id,0,0)})();
 window.renderFrame=function(t){
   const story=t>24.3&&t<25.1?t-(t-24.3)*1.6:t; // rewind story clock
   const c=cam(story);
   const black=ss(17.4,18.6,story);
-  const g=x.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#081d2c');g.addColorStop(1,'#102348');
-  x.fillStyle=g;x.fillRect(0,0,W,H);
   const X=wx=>(wx-c.cx)*c.z+W/2, Y=wy=>(wy-c.cy)*c.z+H/2;
-  // nebula + stars (parallax, screen space)
-  for(const[c2,a,nx,ny,nr]of neb){const px=(nx-c.cx*.25)*1,py=ny-(c.cy-540)*.25;
-    const ng=x.createRadialGradient(px,py,0,px,py,nr);ng.addColorStop(0,'rgba('+c2+','+(a*(1-black*.85))+')');ng.addColorStop(1,'rgba('+c2+',0)');
-    x.fillStyle=ng;x.fillRect(0,0,W,H)}
-  for(const s of stars){const px=s.x-(c.cx-960)*s.d,py=s.y-(c.cy-540)*s.d;
-    if(px<-20||px>W+20||py<-20||py>H+20)continue;
-    const tw=.45+.55*Math.abs(Math.sin(t*1.7+s.ph));
-    x.fillStyle='rgba(230,245,255,'+(tw*(1-black*.55))+')';
-    if(s.sp){const r=s.r*4;x.beginPath();x.moveTo(px,py-r);x.lineTo(px+r*.22,py-r*.22);x.lineTo(px+r,py);x.lineTo(px+r*.22,py+r*.22);x.lineTo(px,py+r);x.lineTo(px-r*.22,py+r*.22);x.lineTo(px-r,py);x.lineTo(px-r*.22,py-r*.22);x.fill()}
-    else{x.beginPath();x.arc(px,py,s.r,0,7);x.fill()}}
+  x.drawImage(bgc,0,0);
+  if(black>0){x.fillStyle='rgba(2,3,12,'+(black*.82)+')';x.fillRect(0,0,W,H)}
   const vanished=story>1.0;
   const collapse=ss(1.22,1.55,story);
   // orbit ring + labels in wide view
@@ -227,8 +229,9 @@ window.renderFrame=function(t){
   const vg=x.createRadialGradient(W/2,H/2,H*.42,W/2,H/2,H*.95);
   vg.addColorStop(0,'rgba(4,4,20,0)');vg.addColorStop(1,'rgba(4,4,20,.45)');
   x.fillStyle=vg;x.fillRect(0,0,W,H);
-  const gr=RNG(Math.floor(t*24)*7919+13);x.fillStyle='rgba(255,255,255,.06)';
-  for(let i=0;i<900;i++)x.fillRect(gr()*W,gr()*H,2,2);
+  const gr=RNG(Math.floor(t*24)*7919+13);
+  x.save();x.globalAlpha=.5;x.translate(-gr()*256,-gr()*256);
+  x.fillStyle=x.createPattern(noisec,'repeat');x.fillRect(0,0,W+256,H+256);x.restore();
 };
 window.__ready=true;
 const q=new URLSearchParams(location.search);
