@@ -1,7 +1,7 @@
 import base64, subprocess, numpy as np, os
 SR=48000; DUR=30.0
 if not os.path.exists('narration.mp3'):
-    open('narration.mp3','wb').write(base64.b64decode(open('narration_b64.txt').read()))
+    open('narration.mp3','wb').write(base64.b64decode(''.join(open(f'narration_b64_{i}.txt').read() for i in range(8))))
 subprocess.run(['ffmpeg','-y','-v','error','-i','narration.mp3','-ar',str(SR),'-ac','1','narr.wav'],check=True)
 import wave
 w=wave.open('narr.wav'); n=w.getnframes(); narr=np.frombuffer(w.readframes(n),dtype=np.int16).astype(float)/32768
