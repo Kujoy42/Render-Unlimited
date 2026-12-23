@@ -23,7 +23,7 @@ if(mode==='sheet'){
 } else {
   const ff=spawn('ffmpeg',['-y','-v','error','-f','image2pipe','-framerate','30','-i','-',
     '-i','audio.wav','-c:v','libx264','-crf','16','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k',
-    '-loudnorm=I=-14:TP=-2.2','-shortest','kurzgesagt-sun-vanished-final.mp4'],{stdio:['pipe','inherit','inherit']});
+    '-af','loudnorm=I=-14:TP=-2.2','-shortest','kurzgesagt-sun-vanished-final.mp4'],{stdio:['pipe','inherit','inherit']});
   for(let f=0;f<900;f++){
     // 2 subframes shutter .6 -> render mid, blend handled by slight offset average via two draws is costly; single seek + motion from animation
     await page.evaluate(tt=>window.renderFrame(tt),f/30);
