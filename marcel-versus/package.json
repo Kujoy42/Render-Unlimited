@@ -1,0 +1,8 @@
+{
+  "name": "marcel-versus",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {"render": "remotion render src/index.ts MarcelVersus out/marcel-versus-master.mp4"},
+  "dependencies": {"@remotion/cli": "^4.0.550", "react": "^19.3.1", "react-dom": "^19.3.1", "remotion": "^4.0.550"},
+  "devDependencies": {"@types/react": "^19.3.4", "@types/react-dom": "^19.3.0", "typescript": "^5.9.3"}
+}
