@@ -14,11 +14,7 @@ await page.waitForFunction(()=>window.__ready===true);
 await page.waitForTimeout(1500); // font
 async function shot(t,path){
   await page.evaluate(tt=>window.renderFrame(tt),t);
-  const buf=await page.evaluate(async()=>{
-    const c=document.getElementById('c');
-    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
-    return Array.from(new Uint8Array(await b.arrayBuffer()));});
-  fs.writeFileSync(path,Buffer.from(buf)); console.log('shot',path,t);
+  await page.screenshot({path,type:'jpeg',quality:92}); console.log('shot',path,t);
 }
 if(mode==='sheet'){
   fs.mkdirSync('beats',{recursive:true});
@@ -31,11 +27,8 @@ if(mode==='sheet'){
   for(let f=0;f<900;f++){
     // 2 subframes shutter .6 -> render mid, blend handled by slight offset average via two draws is costly; single seek + motion from animation
     await page.evaluate(tt=>window.renderFrame(tt),f/30);
-    const buf=await page.evaluate(async()=>{
-      const c=document.getElementById('c');
-      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.94));
-      return Array.from(new Uint8Array(await b.arrayBuffer()));});
-    if(!ff.stdin.write(Buffer.from(buf))) await new Promise(r=>ff.stdin.once('drain',r));
+    const buf=await page.screenshot({type:'jpeg',quality:94});
+    if(!ff.stdin.write(buf)) await new Promise(r=>ff.stdin.once('drain',r));
     if(f%90===0)console.log('frame',f);
   }
   ff.stdin.end(); await new Promise(r=>ff.on('close',r));
