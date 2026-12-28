@@ -7,9 +7,9 @@ scene.cycles.device='CPU'
 scene.cycles.use_denoising=True
 scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
 scene.render.fps=24; scene.frame_start=1; scene.frame_end=120
-scene.render.image_settings.file_format='FFMPEG'
-scene.render.ffmpeg.format='MPEG4'; scene.render.ffmpeg.codec='H264'; scene.render.ffmpeg.constant_rate_factor='MEDIUM'
-scene.render.filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)),"blender-github.mp4")
+scene.render.image_settings.file_format='PNG'
+BASE=os.path.dirname(os.path.abspath(__file__))
+scene.render.filepath=os.path.join(BASE,"frames","f")
 world=bpy.data.worlds.new("W"); scene.world=world; world.use_nodes=True
 world.node_tree.nodes["Background"].inputs[0].default_value=(0.02,0.03,0.10,1)
 world.node_tree.nodes["Background"].inputs[1].default_value=0.6
@@ -53,4 +53,6 @@ for f in (1,60,120):
     cam.rotation_euler=(math.radians(82),0,a)
     cam.keyframe_insert("location",frame=f); cam.keyframe_insert("rotation_euler",frame=f)
 bpy.ops.render.render(animation=True)
+import subprocess
+subprocess.run(["ffmpeg","-y","-framerate","24","-i",os.path.join(BASE,"frames","f%04d.png"),"-c:v","libx264","-pix_fmt","yuv420p","-r","24",os.path.join(BASE,"blender-github.mp4")],check=True)
 print("OK blender-github.mp4")
