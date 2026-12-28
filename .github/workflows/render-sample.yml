@@ -1,0 +1,28 @@
+name: Render Sample
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sample/**"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install Pillow
+      - name: Render sample video
+        working-directory: sample
+        run: |
+          python render_sample.py
+          ls -lh sample-github.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-github
+          path: sample/sample-github.mp4
