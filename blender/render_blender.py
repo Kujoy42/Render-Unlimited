@@ -53,6 +53,26 @@ for f in (1,60,120):
     cam.rotation_euler=(math.radians(82),0,a)
     cam.keyframe_insert("location",frame=f); cam.keyframe_insert("rotation_euler",frame=f)
 bpy.ops.render.render(animation=True)
-import subprocess
-subprocess.run(["ffmpeg","-y","-framerate","24","-i",os.path.join(BASE,"frames","f%04d.png"),"-c:v","libx264","-pix_fmt","yuv420p","-r","24",os.path.join(BASE,"blender-github.mp4")],check=True)
-print("OK blender-github.mp4")
+import subprocess, shutil
+out=os.path.join(BASE,"blender-github.mp4")
+if shutil.which("ffmpeg"):
+    subprocess.run(["ffmpeg","-y","-framerate","24","-i",os.path.join(BASE,"frames","f%04d.png"),"-c:v","libx264","-pix_fmt","yuv420p","-r","24",out],check=True)
+else:
+    # encode pakai Video Sequencer Blender sendiri
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc=bpy.context.scene
+    sc.render.resolution_x=540; sc.render.resolution_y=960; sc.render.resolution_percentage=100
+    sc.render.fps=24; sc.frame_start=1; sc.frame_end=120
+    sc.render.image_settings.file_format='FFMPEG'
+    sc.render.ffmpeg.format='MPEG4'; sc.render.ffmpeg.codec='H264'
+    sc.render.filepath=os.path.join(BASE,"blender-github")
+    if not sc.sequence_editor: sc.sequence_editor_create()
+    strip=sc.sequence_editor.strips.new_image(name="frames",filepath=os.path.join(BASE,"frames","f0001.png"),channel=1,frame_start=1)
+    for i in range(2,121): strip.elements.append(f"f{i:04d}.png")
+    strip.frame_final_duration=120
+    bpy.ops.render.render(animation=True)
+    # Blender nambahin nomor frame di nama file, rapikan
+    import glob
+    cands=[f for f in glob.glob(os.path.join(BASE,"blender-github*.mp4")) if f!=out]
+    if cands and not os.path.exists(out): os.rename(cands[0],out)
+print("OK blender-github.mp4", os.path.exists(out))
