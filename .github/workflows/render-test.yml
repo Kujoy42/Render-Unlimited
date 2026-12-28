@@ -1,0 +1,16 @@
+name: Render Test
+on:
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Render test video
+        run: ffmpeg -y -f lavfi -i testsrc=size=720x1280:rate=30:duration=5 -c:v libx264 -pix_fmt yuv420p render-test-github.mp4 && ls -lh render-test-github.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-test-github
+          path: render-test-github.mp4
